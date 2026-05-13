@@ -1,0 +1,33 @@
+tracepoint:syscalls:sys_enter_execve
+/str(args->filename) == "/usr/bin/curl"/
+{
+    $target = str(args->argv[1]);
+    $ppid = curtask->real_parent->tgid;
+    $parent = str(curtask->real_parent->comm);
+
+    $score = 0;
+
+    if ($target != "google.com" && $target != "example.com") {
+        $score += 5;
+    }
+
+    if ($parent == "bash" || $parent == "sh") {
+        $score += 3;
+    }
+
+    $severity = "LOW";
+
+    if ($score >= 8) {
+        $severity = "HIGH";
+    } else if ($score >= 5) {
+        $severity = "MEDIUM";
+    }
+
+    printf("{\"severity\":\"%s\",\"pid\":%d,\"ppid\":%d,\"parent\":\"%s\",\"target\":\"%s\",\"score\":%d}\n",
+        $severity,
+        pid,
+        $ppid,
+        $parent,
+        $target,
+        $score);
+}
